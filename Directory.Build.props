@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <!-- Enables recommended quality, performance, and design rules -->
+    <AnalysisLevel>latest-Recommended</AnalysisLevel>
+    <!-- Turns on every built-in security rule (SQLi, weak crypto, deserialization, etc.) -->
+    <AnalysisModeSecurity>All</AnalysisModeSecurity>
+    <!-- Ensures analyzers run during CLI builds, not just inside the editor -->
+    <RunAnalyzersDuringBuild>true</RunAnalyzersDuringBuild>
+  </PropertyGroup>
+</Project>

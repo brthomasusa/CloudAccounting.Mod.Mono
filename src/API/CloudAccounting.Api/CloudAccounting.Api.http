@@ -1,0 +1,6 @@
+@CloudAccounting.Api_HostAddress = http://localhost:5249
+
+GET {{CloudAccounting.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

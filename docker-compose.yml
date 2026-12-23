@@ -1,0 +1,57 @@
+services:
+  # ----------------------------------------------------
+  # Modular Monolith Web API Host
+  # ----------------------------------------------------
+  api:
+    image: cloudaccounting-api:latest
+    container_name: cloudaccounting_api_host
+    build:
+      context: .
+      dockerfile: src/API/CloudAccounting.Api/Dockerfile
+    ports:
+      - "5000:8080"
+      - "5001:8081"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_HTTP_PORTS=8080
+      - ASPNETCORE_HTTPS_PORTS=8081
+      # Overrides appsettings.Development.json when running inside the container
+      - ConnectionStrings__Database=Host=postgres_db;Port=5432;Database=CloudAccountingDb;Username=postgres;Password=SecretPassword123!
+      - ConnectionStrings__Redis=redis-local:6379
+    depends_on:
+      postgres_db:
+        condition: service_healthy
+    networks:
+      - default
+      - redis_network
+
+  # ----------------------------------------------------
+  # PostgreSQL Database Service
+  # ----------------------------------------------------
+  postgres_db:
+    image: postgres:17-alpine
+    container_name: cloudaccounting_db
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=SecretPassword123!
+      - POSTGRES_DB=CloudAccountingDb
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d CloudAccountingDb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - default
+
+volumes:
+  postgres_data:
+
+# Connect to the external network your local redis-local container is using
+networks:
+  redis_network:
+    name: bridge
+    external: true
