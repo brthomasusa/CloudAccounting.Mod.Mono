@@ -1,0 +1,8 @@
+using CloudAccounting.Common.Domain;
+
+namespace CloudAccounting.Common.Application.Authorization;
+
+public interface IPermissionService
+{
+    Task<Result<PermissionsResponse>> GetUserPermissionsAsync(string identityId);
+}
