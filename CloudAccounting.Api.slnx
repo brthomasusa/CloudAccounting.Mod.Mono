@@ -6,4 +6,8 @@
   <Folder Name="/src/Common/">
     <Project Path="src/Common/CloudAccounting.Common/CloudAccounting.Common.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/CloudAccounting.Modules.GL/CloudAccounting.Modules.GL.csproj" />
+    <Project Path="src/Modules/CloudAccounting.Modules.Users/CloudAccounting.Modules.Users.csproj" />
+  </Folder>
 </Solution>
