@@ -33,7 +33,7 @@ public static class UsersModule
 
         services.AddInfrastructure(configuration);
 
-        services.AddEndpoints(Presentation.AssemblyReference.Assembly);
+        services.AddEndpoints(typeof(UsersModule).Assembly);
 
         return services;
     }
@@ -52,7 +52,8 @@ public static class UsersModule
                 KeyCloakOptions keycloakOptions = serviceProvider
                     .GetRequiredService<IOptions<KeyCloakOptions>>().Value;
 
-                httpClient.BaseAddress = new Uri(keycloakOptions.AdminUrl!);
+                httpClient.BaseAddress = new Uri(keycloakOptions.AdminUrl
+                    ?? throw new InvalidOperationException("The KeyCloak AdminUrl configuration is required."));
             })
             .AddHttpMessageHandler<KeyCloakAuthDelegatingHandler>();
 
@@ -84,7 +85,9 @@ public static class UsersModule
     {
         Type[] domainEventHandlers = Application.AssemblyReference.Assembly
             .GetTypes()
-            .Where(t => t.IsAssignableTo(typeof(IDomainEventHandler)))
+            .Where(t => t is { IsAbstract: false, IsInterface: false } &&
+                        !t.IsGenericTypeDefinition &&
+                        t.IsAssignableTo(typeof(IDomainEventHandler)))
             .ToArray();
 
         foreach (Type domainEventHandler in domainEventHandlers)
@@ -93,7 +96,7 @@ public static class UsersModule
 
             Type domainEvent = domainEventHandler
                 .GetInterfaces()
-                .Single(i => i.IsGenericType)
+                .Single(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IDomainEventHandler<>))
                 .GetGenericArguments()
                 .Single();
 
@@ -105,9 +108,11 @@ public static class UsersModule
 
     private static void AddIntegrationEventHandlers(this IServiceCollection services)
     {
-        Type[] integrationEventHandlers = Presentation.AssemblyReference.Assembly
+        Type[] integrationEventHandlers = typeof(UsersModule).Assembly
             .GetTypes()
-            .Where(t => t.IsAssignableTo(typeof(IIntegrationEventHandler)))
+            .Where(t => t is { IsAbstract: false, IsInterface: false } &&
+                        !t.IsGenericTypeDefinition &&
+                        t.IsAssignableTo(typeof(IIntegrationEventHandler)))
             .ToArray();
 
         foreach (Type integrationEventHandler in integrationEventHandlers)
@@ -116,7 +121,7 @@ public static class UsersModule
 
             Type integrationEvent = integrationEventHandler
                 .GetInterfaces()
-                .Single(i => i.IsGenericType)
+                .Single(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IIntegrationEventHandler<>))
                 .GetGenericArguments()
                 .Single();
 

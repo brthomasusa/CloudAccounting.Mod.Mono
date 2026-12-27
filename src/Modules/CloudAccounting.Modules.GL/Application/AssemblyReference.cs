@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace CloudAccounting.Modules.Users.Presentation;
+namespace CloudAccounting.Modules.GL.Application;
 
 public static class AssemblyReference
 {

@@ -24,7 +24,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Common\CloudAccounting.Common\CloudAccounting.Common.csproj" />
-    <!-- <ProjectReference Include="../../Modules/GL/CloudAccounting.Modules.GL.Infrastructure/CloudAccounting.Modules.GL.Infrastructure.csproj" /> -->
-    <!-- <ProjectReference Include="../../Modules/Users/CloudAccounting.Modules.Users.Infrastructure/CloudAccounting.Modules.Users.Infrastructure.csproj" /> -->
+    <ProjectReference Include="../../Modules/CloudAccounting.Modules.GL/CloudAccounting.Modules.GL.csproj" />
+    <ProjectReference Include="../../Modules/CloudAccounting.Modules.Users/CloudAccounting.Modules.Users.csproj" />
   </ItemGroup>
 </Project>

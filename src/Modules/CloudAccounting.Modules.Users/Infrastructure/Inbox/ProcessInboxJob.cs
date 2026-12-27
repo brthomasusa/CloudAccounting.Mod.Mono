@@ -50,7 +50,7 @@ internal sealed class ProcessInboxJob(
                 IEnumerable<IIntegrationEventHandler> handlers = IntegrationEventHandlersFactory.GetHandlers(
                     integrationEvent.GetType(),
                     scope.ServiceProvider,
-                    Presentation.AssemblyReference.Assembly);
+                    typeof(UsersModule).Assembly);
 
                 foreach (IIntegrationEventHandler integrationEventHandler in handlers)
                 {

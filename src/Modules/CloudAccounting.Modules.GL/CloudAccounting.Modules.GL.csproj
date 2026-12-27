@@ -4,8 +4,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-
   <ItemGroup>
     <ProjectReference Include="../../Common/CloudAccounting.Common/CloudAccounting.Common.csproj" />
-  </ItemGroup>    
+    <ProjectReference Include="../../Modules/CloudAccounting.Modules.Users/CloudAccounting.Modules.Users.csproj" />
+  </ItemGroup>
 </Project>
