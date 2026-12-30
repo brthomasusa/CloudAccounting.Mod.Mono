@@ -1,11 +1,13 @@
-using System.Reflection;
 using HealthChecks.UI.Client;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Serilog;
+using Wolverine;
+using Wolverine.FluentValidation;
 
 using CloudAccounting.Api.Extensions;
 using CloudAccounting.Api.Middleware;
-using CloudAccounting.Common.Application;
+using CloudAccounting.Common.Application.Behaviors;
+using CloudAccounting.Common.Domain;
 using CloudAccounting.Common.Infrastructure;
 using CloudAccounting.Common.Infrastructure.Configuration;
 using CloudAccounting.Common.Presentation.Endpoints;
@@ -21,23 +23,28 @@ builder.Services.AddProblemDetails();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerDocumentation();
 
-Assembly[] moduleApplicationAssemblies =
-[
-    CloudAccounting.Modules.Users.Application.AssemblyReference.Assembly,
-    CloudAccounting.Modules.GL.Application.AssemblyReference.Assembly
-];
-
-builder.Services.AddApplication(moduleApplicationAssemblies);
-
 string databaseConnectionString = builder.Configuration.GetConnectionStringOrThrow("Database");
 string redisConnectionString = builder.Configuration.GetConnectionStringOrThrow("Cache");
 
-// Call to CloudAccounting.Common.Infrastructure.InfrastructureConfiguration.AddInfrastructure
+builder.Host.UseWolverine(opts =>
+{
+    opts.UseFluentValidation();
+    opts.Services.AddSingleton(typeof(IFailureAction<>), typeof(ResultFailureAction<>));
+    opts.Discovery.IncludeAssembly(typeof(GlModule).Assembly);
+    opts.Discovery.IncludeAssembly(typeof(UsersModule).Assembly);
+
+    opts.Policies.AddMiddleware(
+        typeof(ValidationResultMiddleware),
+        chain => chain.HandlerCalls().Any(call =>
+            call.ReturnVariable?.VariableType == typeof(Result) ||
+            call.ReturnVariable?.VariableType.IsGenericType == true &&
+             call.ReturnVariable.VariableType.GetGenericTypeDefinition() == typeof(Result<>)));
+});
+
+
+
 builder.Services.AddInfrastructure(
     DiagnosticsConfig.ServiceName,
-    [
-        GlModule.ConfigureConsumers
-    ],
     databaseConnectionString,
     redisConnectionString);
 

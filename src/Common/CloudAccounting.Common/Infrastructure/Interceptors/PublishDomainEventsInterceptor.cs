@@ -1,12 +1,11 @@
-using CloudAccounting.Common.Application.Messaging;
 using CloudAccounting.Common.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Wolverine;
 
 namespace CloudAccounting.Common.Infrastructure.Interceptors;
 
-public sealed class PublishDomainEventsInterceptor(IDomainEventDispatcher dispatcher)
-    : SaveChangesInterceptor
+public sealed class PublishDomainEventsInterceptor(IMessageBus messageBus) : SaveChangesInterceptor
 {
     public override async ValueTask<int> SavedChangesAsync(
         SaveChangesCompletedEventData eventData,
@@ -18,23 +17,27 @@ public sealed class PublishDomainEventsInterceptor(IDomainEventDispatcher dispat
             await PublishDomainEventsAsync(eventData.Context, cancellationToken);
         }
 
-        return await base.SavedChangesAsync(eventData, result, cancellationToken);
+        return result;
     }
 
     private async Task PublishDomainEventsAsync(DbContext context, CancellationToken cancellationToken)
     {
-        // Gather and clear events from tracked entities before dispatching
         var domainEvents = context.ChangeTracker
             .Entries<Entity>()
             .Select(entry => entry.Entity)
             .SelectMany(entity =>
             {
-                IReadOnlyCollection<IDomainEvent> events = entity.DomainEvents;
+                IReadOnlyCollection<IDomainEvent> events = [.. entity.DomainEvents];
                 entity.ClearDomainEvents();
                 return events;
             })
             .ToList();
 
-        await dispatcher.DispatchAsync(domainEvents, cancellationToken);
+        foreach (IDomainEvent domainEvent in domainEvents)
+        {
+            // Use InvokeAsync for immediate, synchronous in-process execution
+            // (or PublishAsync for async background in-memory queue execution)
+            await messageBus.InvokeAsync(domainEvent, cancellationToken);
+        }
     }
 }

@@ -8,17 +8,16 @@ using CloudAccounting.Common.Infrastructure.Authorization;
 using CloudAccounting.Common.Infrastructure.Caching;
 using CloudAccounting.Common.Infrastructure.Clock;
 using CloudAccounting.Common.Infrastructure.Data;
+using CloudAccounting.Common.Infrastructure.Interceptors;
 using CloudAccounting.Common.Infrastructure.Outbox;
 
 using Dapper;
-using MassTransit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
-using Quartz;
 using StackExchange.Redis;
 
 namespace CloudAccounting.Common.Infrastructure;
@@ -28,7 +27,6 @@ public static class InfrastructureConfiguration
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
         string serviceName,
-        Action<IRegistrationConfigurator>[] moduleConfigureConsumers,
         string databaseConnectionString,
         string redisConnectionString)
     {
@@ -38,9 +36,7 @@ public static class InfrastructureConfiguration
 
         services.TryAddSingleton<IDateTimeProvider, DateTimeProvider>();
 
-        services.TryAddSingleton<IEventBus, EventBus.EventBus>();
-
-        services.TryAddSingleton<InsertOutboxMessagesInterceptor>();
+        services.TryAddScoped<PublishDomainEventsInterceptor>();
 
         // This is required for Dapper.
         NpgsqlDataSource npgsqlDataSource = new NpgsqlDataSourceBuilder(databaseConnectionString).Build();
@@ -49,16 +45,6 @@ public static class InfrastructureConfiguration
         services.TryAddScoped<IDbConnectionFactory, DbConnectionFactory>();
 
         SqlMapper.AddTypeHandler(new GenericArrayHandler<string>());
-
-        services.AddQuartz(configurator =>
-        {
-            var scheduler = Guid.NewGuid();
-            configurator.SchedulerId = $"default-id-{scheduler}";
-            configurator.SchedulerName = $"default-name-{scheduler}";
-        });
-
-        services.AddQuartzHostedService(options => options.WaitForJobsToComplete = true);
-
 
         // Set up Redis cache. If Redis is not available, fall back to in-memory cache.
         try
@@ -75,21 +61,6 @@ public static class InfrastructureConfiguration
 
         services.TryAddSingleton<ICacheService, CacheService>();
 
-        services.AddMassTransit(configure =>
-        {
-            foreach (Action<IRegistrationConfigurator> configureConsumers in moduleConfigureConsumers)
-            {
-                configureConsumers(configure);
-            }
-
-            configure.SetKebabCaseEndpointNameFormatter();
-
-            configure.UsingInMemory((context, cfg) =>
-            {
-                cfg.ConfigureEndpoints(context);
-            });
-        });
-
         services
             .AddOpenTelemetry()
             .ConfigureResource(resource => resource.AddService(serviceName))
@@ -100,8 +71,7 @@ public static class InfrastructureConfiguration
                     .AddHttpClientInstrumentation()
                     .AddEntityFrameworkCoreInstrumentation()
                     .AddRedisInstrumentation()
-                    .AddNpgsql()
-                    .AddSource(MassTransit.Logging.DiagnosticHeaders.DefaultListenerName);
+                    .AddNpgsql();
 
                 tracing.AddOtlpExporter(opt =>
                 {
