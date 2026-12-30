@@ -2,14 +2,12 @@
 using CloudAccounting.Common.Application.Caching;
 using CloudAccounting.Common.Application.Clock;
 using CloudAccounting.Common.Application.Data;
-using CloudAccounting.Common.Application.EventBus;
 using CloudAccounting.Common.Infrastructure.Authentication;
 using CloudAccounting.Common.Infrastructure.Authorization;
 using CloudAccounting.Common.Infrastructure.Caching;
 using CloudAccounting.Common.Infrastructure.Clock;
 using CloudAccounting.Common.Infrastructure.Data;
 using CloudAccounting.Common.Infrastructure.Interceptors;
-using CloudAccounting.Common.Infrastructure.Outbox;
 
 using Dapper;
 using Microsoft.Extensions.DependencyInjection;

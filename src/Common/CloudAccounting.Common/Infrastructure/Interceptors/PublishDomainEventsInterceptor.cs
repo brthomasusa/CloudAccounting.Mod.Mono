@@ -5,7 +5,7 @@ using Wolverine;
 
 namespace CloudAccounting.Common.Infrastructure.Interceptors;
 
-public sealed class PublishDomainEventsInterceptor(IMessageBus messageBus) : SaveChangesInterceptor
+public sealed class PublishDomainEventsInterceptor(IMessageBus bus) : SaveChangesInterceptor
 {
     public override async ValueTask<int> SavedChangesAsync(
         SaveChangesCompletedEventData eventData,
@@ -14,30 +14,34 @@ public sealed class PublishDomainEventsInterceptor(IMessageBus messageBus) : Sav
     {
         if (eventData.Context is not null)
         {
-            await PublishDomainEventsAsync(eventData.Context, cancellationToken);
+            await PublishDomainEventsAsync(eventData.Context);
         }
 
-        return result;
+        return await base.SavedChangesAsync(eventData, result, cancellationToken);
     }
 
-    private async Task PublishDomainEventsAsync(DbContext context, CancellationToken cancellationToken)
+    private async Task PublishDomainEventsAsync(DbContext context)
     {
-        var domainEvents = context.ChangeTracker
+        var entitiesWithEvents = context.ChangeTracker
             .Entries<Entity>()
             .Select(entry => entry.Entity)
-            .SelectMany(entity =>
-            {
-                IReadOnlyCollection<IDomainEvent> events = [.. entity.DomainEvents];
-                entity.ClearDomainEvents();
-                return events;
-            })
+            .Where(entity => entity.DomainEvents.Count > 0)
             .ToList();
+
+        var domainEvents = entitiesWithEvents
+            .SelectMany(entity => entity.DomainEvents)
+            .ToList();
+
+        foreach (Entity entity in entitiesWithEvents)
+        {
+            entity.ClearDomainEvents();
+        }
 
         foreach (IDomainEvent domainEvent in domainEvents)
         {
-            // Use InvokeAsync for immediate, synchronous in-process execution
-            // (or PublishAsync for async background in-memory queue execution)
-            await messageBus.InvokeAsync(domainEvent, cancellationToken);
+            // Cast to object so Wolverine routes by the concrete runtime event type,
+            // not the IDomainEvent interface type.
+            await bus.PublishAsync((object)domainEvent);
         }
     }
 }

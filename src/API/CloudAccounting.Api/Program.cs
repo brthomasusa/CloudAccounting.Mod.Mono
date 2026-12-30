@@ -41,8 +41,6 @@ builder.Host.UseWolverine(opts =>
              call.ReturnVariable.VariableType.GetGenericTypeDefinition() == typeof(Result<>)));
 });
 
-
-
 builder.Services.AddInfrastructure(
     DiagnosticsConfig.ServiceName,
     databaseConnectionString,
